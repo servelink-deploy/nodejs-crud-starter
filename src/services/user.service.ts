@@ -5,7 +5,7 @@ export class UserService {
   async createUser(userData: CreateUserDto): Promise<User> {
     const { name, email, phone } = userData;
     const result = await pool.query(
-      `INSERT INTO users (name, email, phone)
+      `INSERT INTO users_nodejs (name, email, phone)
        VALUES ($1, $2, $3)
        RETURNING id, name, email, phone, created_at, updated_at`,
       [name, email, phone || null]
@@ -19,12 +19,12 @@ export class UserService {
     const [usersResult, countResult] = await Promise.all([
       pool.query(
         `SELECT id, name, email, phone, created_at, updated_at
-         FROM users
+         FROM users_nodejs
          ORDER BY id DESC
          LIMIT $1 OFFSET $2`,
         [limit, offset]
       ),
-      pool.query('SELECT COUNT(*) as total FROM users')
+      pool.query('SELECT COUNT(*) as total FROM users_nodejs')
     ]);
 
     const total = parseInt(countResult.rows[0].total);
@@ -42,7 +42,7 @@ export class UserService {
   async getUserById(id: number): Promise<User | null> {
     const result = await pool.query(
       `SELECT id, name, email, phone, created_at, updated_at
-       FROM users
+       FROM users_nodejs
        WHERE id = $1`,
       [id]
     );
@@ -52,7 +52,7 @@ export class UserService {
   async searchUsers(query: string): Promise<User[]> {
     const result = await pool.query(
       `SELECT id, name, email, phone, created_at, updated_at
-       FROM users
+       FROM users_nodejs
        WHERE name ILIKE $1 OR email ILIKE $1
        ORDER BY id DESC
        LIMIT 50`,
@@ -87,7 +87,7 @@ export class UserService {
     values.push(id);
 
     const result = await pool.query(
-      `UPDATE users
+      `UPDATE users_nodejs
        SET ${fields.join(', ')}
        WHERE id = $${paramCount}
        RETURNING id, name, email, phone, created_at, updated_at`,
@@ -99,7 +99,7 @@ export class UserService {
 
   async deleteUser(id: number): Promise<boolean> {
     const result = await pool.query(
-      'DELETE FROM users WHERE id = $1 RETURNING id',
+      'DELETE FROM users_nodejs WHERE id = $1 RETURNING id',
       [id]
     );
     return result.rowCount !== null && result.rowCount > 0;
@@ -107,8 +107,8 @@ export class UserService {
 
   async emailExists(email: string, excludeId?: number): Promise<boolean> {
     const query = excludeId
-      ? 'SELECT id FROM users WHERE email = $1 AND id != $2'
-      : 'SELECT id FROM users WHERE email = $1';
+      ? 'SELECT id FROM users_nodejs WHERE email = $1 AND id != $2'
+      : 'SELECT id FROM users_nodejs WHERE email = $1';
     
     const params = excludeId ? [email, excludeId] : [email];
     const result = await pool.query(query, params);
